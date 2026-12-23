@@ -1,0 +1,21 @@
+[package]
+name = "advent-of-code-2026"
+version = "0.1.0"
+edition = "2021"
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[dependencies]
+nom = "8.0.0"
+
+[dev-dependencies]
+assert_cmd = "2.2"
+predicates = "3.1.4"
+
+[lib]
+name = "aoc2026"
+path = "lib/lib.rs"
+
+[[bin]]
+name = "day01_1"
+path = "day01/part1/main.rs"
