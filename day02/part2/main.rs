@@ -1,85 +1,78 @@
 // --- Part Two ---
 //
-// That worked perfectly! The Elves quickly locate all the contraptions,
-// apparatuses, and gizmos they need.
+// Unfortunately, you've confirmed the Elves' suspicions: this program simply
+// won't take the robot far enough.
 //
-// While they're loaded onto the train, you go to help the Elves looking for the
-// remaining three types of things they need: thingamabobs, thingamajigs, and
-// screws. One of the Elves vaguely recalls her grandfather complaining about
-// how he had to walk all the way across the shed every time he needed a
-// thingamajig, thingamabob, or a screw, since there were always so few
-// containers of each.
+// The Elves would just give the robot a longer program, but some of the keys on
+// their keyboard are broken, so they can't type the letters they need. The only
+// thing they can do is rearrange the colors in the existing program.
 //
-// This time, you'll need to identify the three least common IDs in the list. In
-// the example list above, the three least common IDs are 45, 78, and 55; these
-// multiply together to produce 193050.
+// However, they do know a trick for making the robot travel long distances.
+// Whenever the robot is about to move, it should always get the instruction
+// that would cause it to move the furthest. So, if the robot is at an orange
+// waypoint, it would be best if the robot's next instruction were o (for
+// distance 6); if there aren't any o instructions left, the next-best
+// instruction would be r (for distance 5), and so on.
 //
-// Analyze your list of IDs again. What do you get if you multiply together the
-// three IDs which appear least often?
+// So, your job is to rearrange the colors in the robot's program so that each
+// color causes the robot to move as far as possible. For example, suppose the
+// robot had an initial program of rybryb:
+//
+// * The robot starts at a red waypoint.
+// * The first instruction in the rearranged program could be r (distance 6), y
+//   (distance 2), or b (distance 4), so the first instruction should be r.
+// * The next instruction could again be r (distance 6), y (distance 2), or b
+//   (distance 4), so the next instruction should be r.
+// * Next, there are no more r instructions left to use; the options are y
+//   (distance 2) or b (distance 4). So, the next instruction should be b.
+// * Now, the options are b (distance 6) or y (distance 4), so the next
+//   instruction should again be b.
+// * Finally, the only instructions left are all y, so the last two instructions
+//   will both be y (distance 4, then distance 6).
+//
+// So, the program rybryb could be rearranged into rrbbyy, giving a total
+// distance of 32.
+//
+// Here are a few more examples:
+//
+// * The program vrvbvg could be rearranged into rvvvbg, a total distance of 33.
+// * The program groovyyoyo could be rearranged for a total distance of 55.
+// * The program roygbvroygbvroygbv could be rearranged for a total distance of
+//   103.
+//
+// Use the Elves' trick to rearrange the instructions in the program. Starting
+// at a red waypoint, what distance would the rearranged program cause the robot
+// to travel?
 use std::io;
-use std::collections::{HashMap, BinaryHeap};
-use aoc2026::nom_helpers::parse_u32;
-use nom::{
-    IResult,
-    combinator::eof
-};
+use std::io::Read;
 
-// The number of most frequent IDs to multiply.
-const ID_NUM:usize = 3;
-
-fn main() {
-    let lines = io::stdin().lines();
-    let mut ids = HashMap::new();
-    for line in lines {
-        let n = parse_line(&line.unwrap());
-        let id = ids.entry(n).or_insert(0);
-        *id += 1;
+fn main() -> io::Result<()> {
+    let mut color_counts = [0; 6];
+    for byte in io::stdin().bytes() {
+        match byte? {
+            b'r' => color_counts[0] += 1,
+            b'o' => color_counts[1] += 1,
+            b'y' => color_counts[2] += 1,
+            b'g' => color_counts[3] += 1,
+            b'b' => color_counts[4] += 1,
+            b'v' => color_counts[5] += 1,
+            b' ' => continue,
+            b'\n' => continue,
+            other => panic!("Invalid color byte: {other:#x}"),
+        };
     }
 
-    let mut most_frequent = BinaryHeap::with_capacity(ID_NUM + 1);
-    for (id, count) in ids.into_iter() {
-        most_frequent.push((count, id));
-        if most_frequent.len() >= ID_NUM + 1 {
-            most_frequent.pop();
+    let mut traveled = color_counts[0] * 6;
+    let mut penalty = 1;
+    for i in (1..6).rev() {
+        if color_counts[i] > 0 {
+            traveled += color_counts[i] * 6 - penalty;
+            penalty = 1;
+        } else {
+            penalty += 1;
         }
     }
 
-    let ids_mul:u64 = most_frequent.into_iter()
-        .map(|(_count, id)| u64::from(id))
-        .product();
-    println!("{:?}", ids_mul);
-}
-
-/// Parse a line from the input.
-fn parse_line(input: &str) -> u32 {
-    let (_, n) = do_parse_line(input).unwrap();
-    return n;
-}
-
-/// Parse a line from the input.
-fn do_parse_line(input: &str) -> IResult<&str, u32> {
-    let (input, n) = parse_u32(input)?;
-    let (input, _) = eof(input)?;
-
-    Ok((input, n))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// Test that parsing a line from the input works.
-    #[test]
-    fn test_parse_line() {
-        let parsed = parse_line("3");
-        assert_eq!(parsed, 3);
-    }
-
-    /// Test that parsing a line from the input fails if line is not valid.
-    #[test]
-    #[should_panic]
-    fn test_parse_line_invalid() {
-        parse_line("34whatever");
-    }
-
+    println!("{:?}", traveled);
+    Ok(())
 }
