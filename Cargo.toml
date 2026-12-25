@@ -19,3 +19,7 @@ path = "lib/lib.rs"
 [[bin]]
 name = "day01_1"
 path = "day01/part1/main.rs"
+
+[[bin]]
+name = "day01_2"
+path = "day01/part2/main.rs"
